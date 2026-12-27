@@ -386,10 +386,10 @@
     function showSuccessScreen(boxName, isOffline) {
       document.getElementById('main-form').style.display = 'none';
       document.getElementById('saved-box-name').innerText = boxName + (isOffline ? ' (📦 Αποθηκεύτηκε Offline)' : '');
-leScdocument.getElementById('signed-by').innerText = currentTech;
-document.getElementById('success-msg').style.display = 'block';
-}
-function saveToOfflineQueue(payload) {
+      document.getElementById('signed-by').innerText = currentTech;
+      document.getElementById('success-msg').style.display = 'block';
+    }
+    function saveToOfflineQueue(payload) {
 var queue = JSON.parse(localStorage.getItem('dtek_offline_queue') || '[]');
 queue.push(payload);
 localStorage.setItem('dtek_offline_queue', JSON.stringify(queue));
