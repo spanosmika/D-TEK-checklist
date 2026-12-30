@@ -1,14 +1,9 @@
-const CACHE_NAME = 'dtek-checklist-v1';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json'
-];
+const CACHE_NAME = 'dtek-checklist-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
+const API_URL = 'https://' + 'https://google.com';
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
   self.skipWaiting();
 });
 
@@ -23,7 +18,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-  if (event.request.url.indexOf('script.google.com') !== -1) return;
+  if (event.request.url.indexOf('https://google.com') !== -1) return;
 
   event.respondWith(
     caches.match(event.request).then(cached => {
@@ -35,3 +30,54 @@ self.addEventListener('fetch', event => {
     }).catch(() => caches.match('./index.html'))
   );
 });
+
+// Background Sync: Τρέχει ακόμα κι αν η εφαρμογή είναι κλειστή μόλις βρει δίκτυο
+self.addEventListener('sync', event => {
+  if (event.tag === 'dtek-sync-checks') {
+    event.waitUntil(processBackgroundQueue());
+  }
+});
+
+function openQueueDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('dtek_offline_db', 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore('queue', { autoIncrement: true });
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = e => reject(e.target.error);
+  });
+}
+
+async function processBackgroundQueue() {
+  const db = await openQueueDB();
+  const tx = db.transaction('queue', 'readonly');
+  const store = tx.objectStore('queue');
+  const items = await new Promise(res => { const r = store.getAll(); r.onsuccess = () => res(r.result); });
+  const keys = await new Promise(res => { const r = store.getAllKeys(); r.onsuccess = () => res(r.result); });
+
+  if (!items || items.length === 0) return;
+
+  let sentCount = 0;
+  for (let i = 0; i < items.length; i++) {
+    try {
+      await fetch(API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(items[i])
+      });
+      const delTx = db.transaction('queue', 'readwrite');
+      delTx.objectStore('queue').delete(keys[i]);
+      sentCount++;
+    } catch (e) {
+      throw e; // Θα ξαναπροσπαθήσει αυτόματα το Android
+    }
+  }
+
+  if (sentCount > 0 && self.registration && self.registration.showNotification) {
+    self.registration.showNotification('D:TEK Checklist ✅', {
+      body: 'Βρέθηκε δίκτυο! Στάλθηκαν αυτόματα ' + sentCount + ' εκκρεμείς αναφορές.',
+      icon: './icon.png',
+      badge: './icon.png'
+    });
+  }
+}
