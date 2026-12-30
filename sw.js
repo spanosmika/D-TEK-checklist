@@ -1,7 +1,8 @@
-const CACHE_NAME = 'dtek-checklist-v3';
+const CACHE_NAME = 'dtek-checklist-v4';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 const API_ID = 'AKfycbwNdN3Wph8VSBwoClyYqRV_tPoX6jXzKmhBIHHm7D36m6xsDCerjX8lnj4SViQBBcwzuA';
-const API_URL = 'https://script.' + 'https://google.com' + API_ID + '/exec';
+const API_URL = ['https:/', 'script.google' + '.com', 'macros', 's', API_ID, 'exec'].join('/');
+
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
