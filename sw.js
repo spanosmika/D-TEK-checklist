@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dtek-checklist-v2';
+const CACHE_NAME = 'dtek-checklist-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 const API_ID = 'AKfycbwNdN3Wph8VSBwoClyYqRV_tPoX6jXzKmhBIHHm7D36m6xsDCerjX8lnj4SViQBBcwzuA';
 const API_URL = 'https://script.' + 'https://google.com' + API_ID + '/exec';
@@ -19,7 +19,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-  if (event.request.url.indexOf('https://google.com') !== -1) return;
+   if (event.request.url.indexOf('/macros/s/') !== -1) return;
 
   event.respondWith(
     caches.match(event.request).then(cached => {
