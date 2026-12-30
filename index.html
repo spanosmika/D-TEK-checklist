@@ -1,431 +1,88 @@
-<!DOCTYPE html>
-<html lang="el">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>D:TEK Equipment Checklist</title>
-  <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#111111">
-  <style>
-    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 15px; color: #111; }
-    .doc-page { max-width: 650px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); border-top: 6px solid #111; }
-    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 12px; margin-bottom: 18px; flex-wrap: wrap; gap: 8px; }
-    .brand { font-weight: 800; font-size: 18px; letter-spacing: 0.5px; }
-    .user-pill { background: #eef2ff; color: #1e3a8a; padding: 6px 10px; border-radius: 20px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .btn-change-user { background: none; border: none; color: #dc2626; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 0; font-weight: 600; }
-    #loading-screen { text-align: center; padding: 40px 10px; font-weight: 600; color: #555; }
-    #login-screen { text-align: center; padding: 30px 10px; }
-    select { width: 100%; padding: 12px; font-size: 16px; border: 2px solid #cbd5e1; border-radius: 6px; background: #fff; margin: 10px 0 0 0; font-weight: 600; }
-    .btn-enter { width: 100%; max-width: 350px; background: #111; color: #fff; border: none; padding: 14px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 10px; }
-    .box-selector { background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 15px; }
-    .box-selector-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .box-selector label { font-size: 13px; font-weight: 700; color: #475569; margin: 0; }
-    .btn-scan { background: #111; color: #fff; border: none; padding: 7px 12px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
-    .btn-scan.active { background: #dc2626; }
-    #qr-reader { width: 100%; display: none; margin: 10px 0; border-radius: 6px; overflow: hidden; border: 2px solid #111; }
-    .toolbar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
-    .btn-checkall { background: #2563eb; color: #fff; border: none; padding: 8px 14px; border-radius: 4px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-    th { background: #f8fafc; text-align: left; padding: 10px; border: 1px solid #cbd5e1; font-size: 14px; }
-    td { padding: 10px; border: 1px solid #cbd5e1; font-size: 15px; }
-    .center { text-align: center; }
-    input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; accent-color: #16a34a; }
-    .issue-box { background: #fef2f2; border: 1px solid #f87171; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
-    .issue-title { color: #b91c1c; font-weight: bold; margin-bottom: 8px; font-size: 15px; }
-    textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 14px; min-height: 70px; }
-    .btn-submit { width: 100%; background: #16a34a; color: #fff; border: none; padding: 14px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; }
-    .btn-submit.warning { background: #dc2626; }
-    .btn-submit:disabled { background: #94a3b8; }
-    #success-msg { display: none; text-align: center; padding: 40px 20px; }
-    .check-icon { font-size: 48px; color: #16a34a; }
-    .btn-next { background: #111; color: #fff; border: none; padding: 14px 22px; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 15px; }
-  </style>
-</head>
-<body>
-
-  <div class="doc-page" id="loading-screen">
-    <div class="brand" style="margin-bottom: 15px;">D:TEK SOUND&amp;VISUAL</div>
-    <p>⏳ Φόρτωση λίστας εξοπλισμού...</p>
-  </div>
-
-  <div class="doc-page" id="login-screen" style="display: none;">
-    <div class="brand" style="margin-bottom: 20px;">D:TEK SOUND&amp;VISUAL</div>
-    <h2>👤 Είσοδος Τεχνικού</h2>
-    <p style="color: #555; font-size: 14px;">Επιλέξτε το όνομά σας. Θα αποθηκευτεί αυτόματα για όλους τους επόμενους ελέγχους.</p>
-    <select id="login-select" style="max-width: 350px;"></select><br>
-    <button type="button" class="btn-enter" onclick="saveTechLogin()">Συνέχεια στον Έλεγχο →</button>
-  </div>
-
-  <div class="doc-page" id="main-form" style="display: none;">
-    <div class="header">
-      <div class="brand">D:TEK SOUND&amp;VISUAL</div>
-      <div class="user-pill">
-        <span>👤 <strong id="active-user-display"></strong></span>
-        <button type="button" class="btn-change-user" onclick="logoutTech()">(Αλλαγή)</button>
-      </div>
-    </div>
-
-    <div id="offline-banner" style="display:none; background:#fef3c7; border:1px solid #f59e0b; color:#92400e; padding:10px; border-radius:6px; margin-bottom:15px; font-size:13px; font-weight:bold; justify-content:space-between; align-items:center;">
-      <span id="offline-count-text">📦 0 έλεγχοι σε αναμονή</span>
-      <button type="button" onclick="syncOfflineQueue()" style="background:#d97706; color:#fff; border:none; padding:6px 10px; border-radius:4px; cursor:pointer; font-weight:bold;">🔄 Αποστολή Τώρα</button>
-    </div>
-
-    <div class="box-selector">
-      <div class="box-selector-header">
-        <label for="box-dropdown">📦 Πακέτο Εξοπλισμού:</label>
-        <button type="button" id="scan-btn" class="btn-scan" onclick="toggleScanner()">📷 Σκανάρισμα QR</button>
-      </div>
-      <div id="qr-reader"></div>
-      <select id="box-dropdown" onchange="onBoxChange()"></select>
-    </div>
-
-    <div id="checklist-area" style="display: none;">
-      <div class="toolbar">
-        <button type="button" class="btn-checkall" onclick="toggleCheckAll()">✓ Check All</button>
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Equipment</th>
-            <th class="center" style="width: 70px;">Ποσ.</th>
-            <th class="center" style="width: 60px;">OK</th>
-          </tr>
-        </thead>
-        <tbody id="items-tbody"></tbody>
-      </table>
-
-      <div class="issue-box" id="issue-section">
-        <div class="issue-title">⚠️ Αναφορά Προβλήματος / Ελλείψεις (Unchecked)</div>
-        <textarea id="notes" placeholder="Γράψτε τυχόν παρατηρήσεις ή βλάβες..."></textarea>
-      </div>
-
-      <button type="button" id="submit-btn" class="btn-submit warning" onclick="submitForm()">Αποστολή Αναφοράς Ελλείψεων</button>
-    </div>
-  </div>
-
-  <div class="doc-page" id="success-msg">
-    <div class="check-icon">✅</div>
-    <h2>Ο έλεγχος καταχωρήθηκε!</h2>
-    <p>Πακέτο: <strong id="saved-box-name"></strong></p>
-    <p>Υπογραφή: <strong id="signed-by"></strong></p>
-    <button type="button" class="btn-next" onclick="resetForNext()">📷 Σκανάρισμα Επόμενου Πακέτου</button>
-  </div>
-  <script>
-    var API_URL = 'https://' + 'script.google.com/macros/s/AKfycbwNdN3Wph8VSBwoClyYqRV_tPoX6jXzKmhBIHHm7D36m6xsDCerjX8lnj4SViQBBcwzuA/exec';
-    var urlParams = new URLSearchParams(window.location.search);
-    var initialBox = urlParams.get('box') || '';
-    var appData = null;
-    var currentTech = localStorage.getItem('dtek_tech_name');
-    var allChecked = false;
-    var videoStream = null;
-    var scanInterval = null;
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(function() {});
-    }
-
-    window.onload = function() {
-      updateOfflineBanner();
-      window.addEventListener('online', syncOfflineQueue);
-
-      var cached = localStorage.getItem('dtek_app_data');
-      if (cached) {
-        appData = JSON.parse(cached);
-        populateDropdowns(initialBox);
-        document.getElementById('loading-screen').style.display = 'none';
-        initApp();
-      }
-
-      fetch(API_URL)
-        .then(function(res) { return res.json(); })
-        .then(function(data) {
-          appData = data;
-          localStorage.setItem('dtek_app_data', JSON.stringify(data));
-          if (!cached) {
-            populateDropdowns(initialBox);
-            document.getElementById('loading-screen').style.display = 'none';
-            initApp();
-          }
-          syncOfflineQueue();
-        })
-        .catch(function(err) {
-          if (!cached) {
-            document.getElementById('loading-screen').innerHTML = 
-              '<p style="color:red;">❌ Εκτός σύνδεσης και δεν υπάρχει αποθηκευμένη λίστα.</p>';
-          }
-        });
-    };
-
-    function populateDropdowns(selectedBoxId) {
-      var loginSel = document.getElementById('login-select');
-      loginSel.innerHTML = '<option value="">-- Επιλέξτε το όνομά σας --</option>';
-      appData.techList.forEach(function(t) {
-        loginSel.innerHTML += '<option value="' + t + '">' + t + '</option>';
-      });
-
-      var boxSel = document.getElementById('box-dropdown');
-      boxSel.innerHTML = '<option value="">-- Επιλέξτε πακέτο εξοπλισμού --</option>';
-      appData.boxes.forEach(function(b) {
-        boxSel.innerHTML += '<option value="' + b.id + '">' + b.name + '</option>';
-      });
-
-      if (selectedBoxId) boxSel.value = selectedBoxId;
-    }
-
-    function initApp() {
-      if (!currentTech) {
-        document.getElementById('login-screen').style.display = 'block';
-        document.getElementById('main-form').style.display = 'none';
-      } else {
-        document.getElementById('active-user-display').innerText = currentTech;
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('main-form').style.display = 'block';
-        onBoxChange();
-      }
-    }
-
-    function saveTechLogin() {
-      var selected = document.getElementById('login-select').value;
-      if (!selected) { alert('Παρακαλώ επιλέξτε το όνομά σας!'); return; }
-      localStorage.setItem('dtek_tech_name', selected);
-      currentTech = selected;
-      initApp();
-    }
-
-    function logoutTech() {
-      stopScanner();
-      localStorage.removeItem('dtek_tech_name');
-      currentTech = null;
-      initApp();
-    }
-
-    function onBoxChange() {
-      stopScanner();
-      var boxSel = document.getElementById('box-dropdown');
-      var selectedBoxId = boxSel.value;
-      var area = document.getElementById('checklist-area');
-      var tbody = document.getElementById('items-tbody');
-      allChecked = false;
-      document.getElementById('notes').value = '';
-
-      if (!selectedBoxId || !appData.itemsByBox[selectedBoxId]) {
-        area.style.display = 'none';
-        return;
-      }
-
-      var items = appData.itemsByBox[selectedBoxId];
-      tbody.innerHTML = '';
-      items.forEach(function(item) {
-        tbody.innerHTML += '<tr>' +
-          '<td>' + item.name + '</td>' +
-          '<td class="center"><strong>' + item.qty + '</strong></td>' +
-          '<td class="center"><input type="checkbox" class="item-cb" data-name="' + item.name + ' (x' + item.qty + ')" onchange="updateState()"></td>' +
-        '</tr>';
-      });
-
-      area.style.display = 'block';
-      updateState();
-    }
-
-    function toggleCheckAll() {
-      allChecked = !allChecked;
-      var cbs = document.querySelectorAll('.item-cb');
-      for (var i = 0; i < cbs.length; i++) cbs[i].checked = allChecked;
-      updateState();
-    }
-
-    function updateState() {
-      var cbs = document.querySelectorAll('.item-cb');
-      var missing = [];
-      for (var i = 0; i < cbs.length; i++) {
-        if (!cbs[i].checked) missing.push(cbs[i].getAttribute('data-name'));
-      }
-      var issueSec = document.getElementById('issue-section');
-      var btn = document.getElementById('submit-btn');
-
-      if (missing.length === 0) {
-        issueSec.style.display = 'none';
-        btn.className = 'btn-submit';
-        btn.innerText = '✓ OK — Ολοκλήρωση Ελέγχου';
-      } else {
-        issueSec.style.display = 'block';
-        btn.className = 'btn-submit warning';
-        btn.innerText = '⚠️ Αποστολή Αναφοράς (' + missing.length + ' Unchecked)';
-      }
-    }
-
-    function toggleScanner() {
-      var readerDiv = document.getElementById('qr-reader');
-      var scanBtn = document.getElementById('scan-btn');
-
-      if (readerDiv.style.display === 'none' || readerDiv.style.display === '') {
-        if (!('BarcodeDetector' in window)) {
-          alert('Ο browser αυτός δεν υποστηρίζει ενσωματωμένο QR scanner. Επιλέξτε το πακέτο από τη λίστα.');
-          return;
-        }
-        readerDiv.style.display = 'block';
-        readerDiv.innerHTML = '<video id="qr-video" style="width:100%; display:block;" playsinline></video>';
-        scanBtn.innerText = '✖ Κλείσιμο Κάμερας';
-        scanBtn.className = 'btn-scan active';
-
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-          .then(function(stream) {
-            videoStream = stream;
-            var video = document.getElementById('qr-video');
-            video.srcObject = stream;
-            video.play();
-
-            var detector = new BarcodeDetector({ formats: ['qr_code'] });
-            scanInterval = setInterval(function() {
-              if (video.readyState === video.HAVE_ENOUGH_DATA) {
-                detector.detect(video).then(function(barcodes) {
-                  if (barcodes.length > 0) onScanSuccess(barcodes[0].rawValue);
-                }).catch(function(e) {});
-              }
-            }, 400);
-          })
-          .catch(function(err) {
-            alert('Δεν δόθηκε άδεια κάμερας: ' + err.message);
-            stopScanner();
-          });
-      } else {
-        stopScanner();
-      }
-    }
-
-    function stopScanner() {
-      if (scanInterval) { clearInterval(scanInterval); scanInterval = null; }
-      if (videoStream) { videoStream.getTracks().forEach(function(t) { t.stop(); }); videoStream = null; }
-      var readerDiv = document.getElementById('qr-reader');
-      var scanBtn = document.getElementById('scan-btn');
-      readerDiv.innerHTML = '';
-      readerDiv.style.display = 'none';
-      scanBtn.innerText = '📷 Σκανάρισμα QR';
-      scanBtn.className = 'btn-scan';
-    }
-
-    function onScanSuccess(decodedText) {
-      stopScanner();
-      var scannedBoxId = decodedText.trim();
-      if (scannedBoxId.indexOf('box=') !== -1) {
-        scannedBoxId = scannedBoxId.split('box=')[1].split('&')[0];
-      }
-      var boxSel = document.getElementById('box-dropdown');
-      boxSel.value = scannedBoxId;
-      if (boxSel.value === scannedBoxId) {
-        onBoxChange();
-      } else {
-        alert('⚠️ Άγνωστο QR Code (' + scannedBoxId + ').');
-      }
-    }
-
-    function getFormattedNow() {
-      var d = new Date();
-      var pad = function(n) { return n < 10 ? '0' + n : n; };
-      return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-    }
-
-    function sendToGoogle(payload) {
-      return fetch(API_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(payload)
+    function openQueueDB() {
+      return new Promise(function(resolve, reject) {
+        var req = indexedDB.open('dtek_offline_db', 1);
+        req.onupgradeneeded = function(e) { e.target.result.createObjectStore('queue', { autoIncrement: true }); };
+        req.onsuccess = function(e) { resolve(e.target.result); };
+        req.onerror = function(e) { reject(e.target.error); };
       });
     }
 
-    function submitForm() {
-      var boxSel = document.getElementById('box-dropdown');
-      var selectedBoxId = boxSel.value;
-      var boxName = boxSel.options[boxSel.selectedIndex].text;
-      var cbs = document.querySelectorAll('.item-cb');
-      var missing = [];
-      for (var i = 0; i < cbs.length; i++) {
-        if (!cbs[i].checked) missing.push(cbs[i].getAttribute('data-name'));
-      }
-
-      var status = (missing.length === 0) ? 'OK' : 'Αναφορά Προβλήματος';
-      var userNotes = document.getElementById('notes').value.trim();
-      var fullNotes = (missing.length > 0)
-        ? 'Λείπουν / Δεν ελέγχθηκαν:\n- ' + missing.join('\n- ') + (userNotes ? '\n\nΠαρατηρήσεις:\n' + userNotes : '')
-        : (userNotes || 'Όλα τα είδη ελέγχθηκαν και βρέθηκαν OK.');
-
-      var payload = {
-        boxId: selectedBoxId,
-        boxName: boxName,
-        user: currentTech,
-        status: status,
-        notes: fullNotes,
-        timestamp: getFormattedNow()
-      };
-
-      var btn = document.getElementById('submit-btn');
-      btn.disabled = true;
-      btn.innerText = '⏳ Αποθήκευση...';
-
-      if (!navigator.onLine) {
-        saveToOfflineQueue(payload);
-        showSuccessScreen(boxName, true);
-        btn.disabled = false;
-        return;
-      }
-
-      sendToGoogle(payload)
-        .then(function() {
-          showSuccessScreen(boxName, false);
-          btn.disabled = false;
-        })
-        .catch(function() {
-          saveToOfflineQueue(payload);
-          showSuccessScreen(boxName, true);
-          btn.disabled = false;
-        });
-    }
-
-    function showSuccessScreen(boxName, isOffline) {
-      document.getElementById('main-form').style.display = 'none';
-      document.getElementById('saved-box-name').innerText = boxName + (isOffline ? ' (📦 Αποθηκεύτηκε Offline)' : '');
-      document.getElementById('signed-by').innerText = currentTech;
-      document.getElementById('success-msg').style.display = 'block';
-    }
     function saveToOfflineQueue(payload) {
-var queue = JSON.parse(localStorage.getItem('dtek_offline_queue') || '[]');
-queue.push(payload);
-localStorage.setItem('dtek_offline_queue', JSON.stringify(queue));
-updateOfflineBanner();
-}
-function updateOfflineBanner() {
-var queue = JSON.parse(localStorage.getItem('dtek_offline_queue') || '[]');
-var banner = document.getElementById('offline-banner');
-if (queue.length > 0) {
-banner.style.display = 'flex';
-document.getElementById('offline-count-text').innerText = '📦 ' + queue.length + ' έλεγχοι σε αναμονή συγχρονισμού';
-} else {
-banner.style.display = 'none';
-}
-}
-function syncOfflineQueue() {
-if (!navigator.onLine) return;
-var queue = JSON.parse(localStorage.getItem('dtek_offline_queue') || '[]');
-if (queue.length === 0) return;
-var item = queue[0];
-sendToGoogle(item).then(function() {
-var currentQueue = JSON.parse(localStorage.getItem('dtek_offline_queue') || '[]');
-currentQueue.shift();
-localStorage.setItem('dtek_offline_queue', JSON.stringify(currentQueue));
-updateOfflineBanner();
-if (currentQueue.length > 0) syncOfflineQueue();
-});
-}
-function resetForNext() {
-document.getElementById('success-msg').style.display = 'none';
-document.getElementById('box-dropdown').value = '';
-document.getElementById('checklist-area').style.display = 'none';
-document.getElementById('main-form').style.display = 'block';
-updateOfflineBanner();
-toggScanner();
-}
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+      openQueueDB().then(function(db) {
+        var tx = db.transaction('queue', 'readwrite');
+        tx.objectStore('queue').add(payload);
+        tx.oncomplete = function() {
+          updateOfflineBanner();
+          if ('serviceWorker' in navigator && 'SyncManager' in window) {
+            navigator.serviceWorker.ready.then(function(reg) {
+              reg.sync.register('dtek-sync-checks').catch(function() {});
+            });
+          }
+        };
+      });
+    }
+
+    function updateOfflineBanner() {
+      openQueueDB().then(function(db) {
+        var tx = db.transaction('queue', 'readonly');
+        var req = tx.objectStore('queue').count();
+        req.onsuccess = function() {
+          var count = req.result;
+          var banner = document.getElementById('offline-banner');
+          if (count > 0) {
+            banner.style.display = 'flex';
+            document.getElementById('offline-count-text').innerText = '📦 ' + count + ' αναφορές σε αναμονή δικτύου';
+          } else {
+            banner.style.display = 'none';
+          }
+        };
+      }).catch(function() {});
+    }
+
+    function syncOfflineQueue() {
+      if (!navigator.onLine) return;
+      openQueueDB().then(function(db) {
+        var tx = db.transaction('queue', 'readonly');
+        var store = tx.objectStore('queue');
+        var rItems = store.getAll();
+        var rKeys = store.getAllKeys();
+        rItems.onsuccess = function() {
+          rKeys.onsuccess = function() {
+            var items = rItems.result;
+            var keys = rKeys.result;
+            if (!items || items.length === 0) return;
+
+            sendToGoogle(items[0]).then(function() {
+              var delTx = db.transaction('queue', 'readwrite');
+              delTx.objectStore('queue').delete(keys[0]);
+              delTx.oncomplete = function() {
+                updateOfflineBanner();
+                if (items.length > 1) {
+                  syncOfflineQueue();
+                } else if ('Notification' in window && Notification.permission === 'granted') {
+                  new Notification('D:TEK Checklist ✅', {
+                    body: 'Είστε εντός δικτύου! Όλες οι αναφορές στάλθηκαν επιτυχώς.',
+                    icon: './icon.png'
+                  });
+                }
+              };
+            });
+          };
+        };
+      });
+    }
+
+    function resetForNext() {
+      document.getElementById('success-msg').style.display = 'none';
+      document.getElementById('box-dropdown').value = '';
+      document.getElementById('checklist-area').style.display = 'none';
+      document.getElementById('main-form').style.display = 'block';
+      updateOfflineBanner();
+      toggleScanner();
+    }
   </script>
 </body>
 </html>
