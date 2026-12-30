@@ -1,6 +1,7 @@
 const CACHE_NAME = 'dtek-checklist-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
-const API_URL = 'https://' + 'https://google.com';
+const API_ID = 'AKfycbwNdN3Wph8VSBwoClyYqRV_tPoX6jXzKmhBIHHm7D36m6xsDCerjX8lnj4SViQBBcwzuA';
+const API_URL = 'https://script.' + 'https://google.com' + API_ID + '/exec';
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
