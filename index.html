@@ -305,7 +305,7 @@
       defaultBoxOpt.textContent = '-- Επιλέξτε πακέτο εξοπλισμού --';
       boxSel.appendChild(defaultBoxOpt);
 
-      (appData.boxes || []).forEach(function(b) {
+           (appData.boxes || []).forEach(function(b) {
         var opt = document.createElement('option');
         opt.value = b.id;
         opt.textContent = b.name;
